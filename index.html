@@ -2,41 +2,106 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8" />
-  <title>Gerador de Certificados</title>
+  <title>Gerador de Certificados Elegante</title>
   <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Cinzel&family=Playfair+Display:wght@400;700&family=Roboto:wght@300;400&display=swap" rel="stylesheet">
   <style>
-    body { font-family: Arial, sans-serif; padding: 18px; background:#fafafa; color:#222; }
-    h1 { margin: 0 0 12px 0; }
-    .controls { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin-bottom:14px; }
-    input[type="file"] { display:block; }
-    #previewWrap { border:1px solid #ddd; width:900px; max-width:100%; background:white; padding:10px; }
-    canvas { display:block; margin: 0 auto; max-width:100%; }
-    label { font-size:14px; }
-    button { padding:8px 12px; cursor:pointer; border:0; background:#1177ff; color:white; border-radius:6px; }
-    button.secondary { background:#444; }
-    small { color:#666; }
+    body {
+      font-family: 'Roboto', sans-serif;
+      padding: 20px;
+      background: linear-gradient(to bottom, #f8f9fa, #e9ecef);
+      color: #333;
+      margin: 0;
+    }
+    h1 {
+      text-align: center;
+      color: #8a3a6e;
+      margin: 0 0 20px 0;
+      font-family: 'Cinzel', serif;
+    }
+    .controls {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      flex-wrap: wrap;
+      background: white;
+      padding: 16px;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      margin-bottom: 24px;
+    }
+    label {
+      font-weight: 500;
+      font-size: 15px;
+    }
+    input[type="file"], input[type="number"] {
+      padding: 8px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+    }
+    button {
+      padding: 10px 18px;
+      cursor: pointer;
+      border: 0;
+      border-radius: 8px;
+      font-weight: 600;
+      transition: all 0.3s;
+    }
+    button.primary {
+      background: #1a3a6e;
+      color: white;
+    }
+    button.primary:hover {
+      background: #0f2750;
+      transform: translateY(-2px);
+    }
+    button.secondary {
+      background: #6c757d;
+      color: white;
+    }
+    button.secondary:hover {
+      background: #545b62;
+    }
+    #previewWrap {
+      background: white;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    small {
+      color: #666;
+      font-size: 14px;
+    }
   </style>
 </head>
 <body>
-  <h1>Gerador de Certificados (HTML → PDF)</h1>
+  <h1>Gerador de Certificados Elegante</h1>
+
   <div class="controls">
     <label>
-      Fundo (imagem do certificado):
+      Fundo do certificado (imagem):
       <input id="bgFile" type="file" accept="image/*">
     </label>
 
     <label>
-      Ano:
-      <input id="year" type="number" value="2024" style="width:90px;">
+      Ano letivo:
+      <input id="year" type="number" value="2025" style="width:100px;">
     </label>
 
     <div>
-      <button id="genAll">Gerar PDF (1 página por aluno)</button>
+      <button id="genAll" class="primary">Gerar PDF Único (todas as páginas)</button>
       <button id="genSeparate" class="secondary">Gerar PDFs Individuais</button>
     </div>
 
     <div style="margin-left:auto;">
-      <small>Você também pode editar a lista no código (array <code>names</code>).</small>
+      <small>Edite o array <code>names</code> no código para alterar a lista de alunos.</small>
     </div>
   </div>
 
@@ -47,27 +112,26 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script>
     // ======= CONFIGURAÇÃO ========
-    // Array de nomes — altere conforme necessário
     const names = [
-      "Ana Maria",
-      "Beatriz Souza",
-      "Carolina Pereira",
-      "Daniela Oliveira",
-      "Eduarda Santos"
+      'Rana Pietra  do N. Abas'
+      // "Ana Maria",
+      // "Beatriz Souza",
+      // "Carolina Pereira",
+      // "Daniela Oliveira",
+      // "Eduarda Santos"
     ];
 
-    // Tamanho de desenho do "certificado" em pixels (proporção landscape)
-    // Este canvas será convertido em imagem para o PDF.
-    const CANVAS_W = 2480; // largura em px (aprox A4 em 300dpi landscape)
-    const CANVAS_H = 1748; // altura em px (proporção agradável)
+    const CANVAS_W = 2480;
+    const CANVAS_H = 1748;
 
-    // posição do nome (ajuste conforme sua imagem de fundo)
-    const NAME_FONT_PX = 150;
+    // Posições e tamanhos
     const NAME_X = CANVAS_W / 2;
-    const NAME_Y = CANVAS_H * 0.45;
+    const NAME_Y = CANVAS_H * 0.46;
 
-    // fonte secundária (texto menor)
-    const SMALL_FONT_PX = 48;
+    const TITLE_Y = CANVAS_H * 0.30;
+    const PHRASE_Y_START = CANVAS_H * 0.55;
+    const DATE_Y = CANVAS_H * 0.78;
+    const SIG_Y = CANVAS_H * 0.90;
 
     // ======= FIM CONFIGURAÇÃO ========
 
@@ -76,198 +140,208 @@
     canvas.height = CANVAS_H;
     const ctx = canvas.getContext('2d');
 
-    // imagem de fundo padrão (um leve gradiente gerado)
     let bgImage = null;
-    const defaultBg = new Image();
-    // desenha um fundo simples para começar (caso o usuário não carregue imagem)
-    (function drawDefaultBackground(){
-      // criar temporário
-      const tmp = document.createElement('canvas');
-      tmp.width = CANVAS_W; tmp.height = CANVAS_H;
-      const c = tmp.getContext('2d');
-      // borda e preenchimento
-      c.fillStyle = '#fff7fb';
-      c.fillRect(0,0,tmp.width,tmp.height);
-      // quadro decorativo
-      c.strokeStyle = '#f1c5d5';
-      c.lineWidth = 34;
-      c.strokeRect(30,30,tmp.width-60,tmp.height-60);
-      // watermark grande
-      c.globalAlpha = 0.08;
-      c.fillStyle = '#ff3366';
-      c.font = 'bold 300px serif';
-      c.textAlign = 'center';
-      c.fillText('CERTIFICADO', tmp.width/2, tmp.height/2 + 100);
-      c.globalAlpha = 1;
-      defaultBg.src = tmp.toDataURL('image/png');
-      defaultBg.onload = () => {
-        bgImage = defaultBg;
-        renderSample();
-      }
-    })();
 
-    // file input para background
-    const bgFile = document.getElementById('bgFile');
-    bgFile.addEventListener('change', e => {
-      const f = e.target.files[0];
-      if (!f) return;
-      const url = URL.createObjectURL(f);
+    // Fundo padrão elegante
+    function createDefaultBackground() {
+      const tmp = document.createElement('canvas');
+      tmp.width = CANVAS_W;
+      tmp.height = CANVAS_H;
+      const c = tmp.getContext('2d');
+
+      // Fundo creme claro
+      c.fillStyle = '#fffaf0';
+      c.fillRect(0, 0, CANVAS_W, CANVAS_H);
+
+      // Borda dupla dourada
+      const borderWidth = 60;
+      c.strokeStyle = '#d4af37';
+      c.lineWidth = borderWidth;
+      c.strokeRect(borderWidth/2, borderWidth/2, CANVAS_W - borderWidth, CANVAS_H - borderWidth);
+
+      c.strokeStyle = '#b8860b';
+      c.lineWidth = borderWidth / 2;
+      c.strokeRect(borderWidth, borderWidth, CANVAS_W - borderWidth*2, CANVAS_H - borderWidth*2);
+
+      // Cantos decorativos
+      c.strokeStyle = '#d4af37';
+      c.lineWidth = 20;
+      const cornerLen = 180;
+      // Top-left
+      c.beginPath(); c.moveTo(80, 80+cornerLen); c.lineTo(80, 80); c.lineTo(80+cornerLen, 80); c.stroke();
+      // Top-right
+      c.beginPath(); c.moveTo(CANVAS_W-80, 80+cornerLen); c.lineTo(CANVAS_W-80, 80); c.lineTo(CANVAS_W-80-cornerLen, 80); c.stroke();
+      // Bottom-left
+      c.beginPath(); c.moveTo(80, CANVAS_H-80-cornerLen); c.lineTo(80, CANVAS_H-80); c.lineTo(80+cornerLen, CANVAS_H-80); c.stroke();
+      // Bottom-right
+      c.beginPath(); c.moveTo(CANVAS_W-80, CANVAS_H-80-cornerLen); c.lineTo(CANVAS_W-80, CANVAS_H-80); c.lineTo(CANVAS_W-80-cornerLen, CANVAS_H-80); c.stroke();
+
+      // Watermark central sutil
+      c.globalAlpha = 0.07;
+      c.fillStyle = '#b8860b';
+      c.font = 'italic 420px Great Vibes';
+      c.textAlign = 'center';
+      c.fillText('Certificado', CANVAS_W/2, CANVAS_H/2 + 120);
+      c.globalAlpha = 1;
+
+      return tmp.toDataURL('image/png');
+    }
+
+    const localBg = new Image();
+    localBg.crossOrigin = 'anonymous';
+    localBg.src = 'bg.jpg'; // Se existir na pasta, carrega
+    localBg.onload = () => {
+      bgImage = localBg;
+      renderSample();
+    };
+    localBg.onerror = () => {
+      // Se não encontrar bg.jpg, usa o fundo gerado
+      const defaultBgImg = new Image();
+      defaultBgImg.src = createDefaultBackground();
+      defaultBgImg.onload = () => {
+        bgImage = defaultBgImg;
+        renderSample();
+      }; 
+    };
+        
+    // Carregar imagem de fundo personalizada
+    document.getElementById('bgFile').addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
       const img = new Image();
       img.onload = () => {
         bgImage = img;
         URL.revokeObjectURL(url);
         renderSample();
       };
-      img.onerror = () => alert('Não foi possível carregar imagem.');
       img.src = url;
     });
 
-    // renderiza o certificado para o primeiro nome (preview)
     function renderSample() {
       const name = names.length ? names[0] : 'NOME DO ALUNO';
-      drawCertificateToCanvas(name, parseInt(document.getElementById('year').value||'2024'));
+      drawCertificate(name, parseInt(document.getElementById('year').value) || 2025);
     }
 
-    // função para desenhar no canvas (pode ser chamada para cada nome)
-    function drawCertificateToCanvas(name, year) {
-      // Limpa
-      ctx.clearRect(0,0,canvas.width,canvas.height);
+    function drawCertificate(name, year) {
+      ctx.clearRect(0, 0, CANVAS_W, CANVAS_H);
 
-      // desenha fundo (cobre toda a área)
+      // Fundo
       if (bgImage) {
-        // ajustar a imagem para cobrir: cover
-        const iw = bgImage.width, ih = bgImage.height;
-        const cw = canvas.width, ch = canvas.height;
-        const scale = Math.max(cw/iw, ch/ih);
-        const w = iw*scale, h = ih*scale;
-        const x = (cw - w)/2, y = (ch - h)/2;
+        const scale = Math.max(CANVAS_W / bgImage.width, CANVAS_H / bgImage.height);
+        const w = bgImage.width * scale;
+        const h = bgImage.height * scale;
+        const x = (CANVAS_W - w) / 2;
+        const y = (CANVAS_H - h) / 2;
         ctx.drawImage(bgImage, x, y, w, h);
-      } else {
-        ctx.fillStyle = '#fff';
-        ctx.fillRect(0,0,canvas.width,canvas.height);
       }
 
-      // Sombra suave para texto
-      ctx.shadowColor = 'rgba(0,0,0,0.25)';
-      ctx.shadowBlur = 18;
-      ctx.shadowOffsetY = 8;
-
-      // Nome centralizado
-      ctx.fillStyle = '#2a2a2a';
+      // Título "CERTIFICADO"
+      ctx.fillStyle = '#8a3a6e';
+      ctx.font = '180px Cinzel';
       ctx.textAlign = 'center';
-      ctx.font = `bold ${NAME_FONT_PX}px serif`;
-      // ajustar tamanho para não estourar a largura
-      fitTextToWidth(ctx, name, CANVAS_W * 0.8, NAME_FONT_PX, 'bold serif');
+      ctx.shadowColor = 'rgba(0,0,0,0.3)';
+      ctx.shadowBlur = 12;
+      ctx.shadowOffsetY = 6;
+      ctx.fillText('CERTIFICADO', CANVAS_W / 2, TITLE_Y);
+
+      // Nome do aluno (estilo caligrafia)
+      ctx.fillStyle = '#b8860b';
+      ctx.font = '220px Great Vibes';
+      ctx.shadowBlur = 20;
+      ctx.shadowOffsetY = 10;
       ctx.fillText(name, NAME_X, NAME_Y);
 
-      // texto explicativo
-      ctx.shadowBlur = 6;
-      ctx.shadowOffsetY = 4;
-      ctx.font = `${SMALL_FONT_PX}px Arial`;
+      // Texto principal
+      ctx.shadowBlur = 4;
       ctx.fillStyle = '#333';
-      const phrase = `Participou com empenho e dedicação das aulas de ballet no ano letivo de ${year}`;
-      wrapText(ctx, phrase, CANVAS_W/2, NAME_Y + 130, CANVAS_W*0.75, SMALL_FONT_PX + 10);
+      ctx.font = '58px Playfair Display';
+      const phrase = `Concluiu com sucesso e dedicação o curso de ballet Clássico ( MÓDULO-01) durante o ano letivo de ${year}, demonstrando talento, disciplina e paixão pela dança.`;
+      wrapText(ctx, phrase, CANVAS_W/2, PHRASE_Y_START, CANVAS_W * 0.48, 78);
 
-      // assinaturas (linhas)
-      const sigY = CANVAS_H - 200;
-      ctx.shadowBlur = 0;
-      ctx.strokeStyle = 'rgba(0,0,0,0.45)';
-      ctx.lineWidth = 3;
-      // esquerda
+      // Data
+      ctx.font = '48px Playfair Display';
+      ctx.fillStyle = '#444';
+      ctx.fillText(`Junco do Maranhão, 15 de dezembro de ${year}`, CANVAS_W/2, DATE_Y);
+
+      // Linhas de assinatura
+      // ctx.shadowBlur = 0;
+      ctx.strokeStyle = '#333';
+      ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.moveTo(CANVAS_W*0.18, sigY);
-      ctx.lineTo(CANVAS_W*0.38, sigY);
-      ctx.stroke();
-      // direita
-      ctx.beginPath();
-      ctx.moveTo(CANVAS_W*0.62, sigY);
-      ctx.lineTo(CANVAS_W*0.82, sigY);
+      ctx.moveTo(CANVAS_W*0.2, SIG_Y);
+      ctx.lineTo(CANVAS_W*0.8, SIG_Y);
       ctx.stroke();
 
-      // labels
-      ctx.font = `${SMALL_FONT_PX*0.8}px Arial`;
+      // ctx.beginPath();
+      // ctx.moveTo(CANVAS_W*0.6, SIG_Y);
+      // ctx.lineTo(CANVAS_W*0.8, SIG_Y);
+      // ctx.stroke();
+
+      // Legendas das assinaturas
+      ctx.font = '42px Roboto';
       ctx.fillStyle = '#111';
-      ctx.fillText('Aluna', CANVAS_W*0.28, sigY + 48);
-      ctx.fillText('Professora', CANVAS_W*0.72, sigY + 48);
+      // ctx.fillText('_________________________', CANVAS_W*0.5, SIG_Y + 10);
+      ctx.fillText('Professora Responsável', CANVAS_W*0.5, SIG_Y + 60);
+
+      // ctx.fillText('_________________________', CANVAS_W*0.7, SIG_Y + 10);
+      // ctx.fillText('Direção da Escola', CANVAS_W*0.7, SIG_Y + 60);
     }
 
-    // ajusta font para caber em maxWidth (reduzindo se necessário)
-    function fitTextToWidth(ctx, text, maxWidth, startPx, fontFamily) {
-      let px = startPx;
-      do {
-        ctx.font = `bold ${px}px ${fontFamily}`;
-        if (ctx.measureText(text).width <= maxWidth) break;
-        px -= 6;
-      } while (px > 18);
-    }
-
-    // função simples de quebra de texto centrado
     function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
       const words = text.split(' ');
       let line = '';
       let curY = y;
-      for (let n = 0; n < words.length; n++) {
-        const testLine = line + words[n] + ' ';
-        const metrics = ctx.measureText(testLine);
-        if (metrics.width > maxWidth && n > 0) {
+      for (let word of words) {
+        const testLine = line + word + ' ';
+        if (ctx.measureText(testLine).width > maxWidth && line) {
+          ctx.textAlign = 'center';
           ctx.fillText(line.trim(), x, curY);
-          line = words[n] + ' ';
+          line = word + ' ';
           curY += lineHeight;
         } else {
           line = testLine;
         }
       }
-      if (line) ctx.fillText(line.trim(), x, curY);
+      ctx.fillText(line.trim(), x, curY);
     }
 
-    // gerar um PDF com uma página por nome (arquivo único)
-    document.getElementById('genAll').addEventListener('click', async () => {
-      const year = parseInt(document.getElementById('year').value||'2024');
-      // criar novo PDF (landscape A4)
+    // Gerar PDF único
+    document.getElementById('genAll').addEventListener('click', () => {
+      const year = parseInt(document.getElementById('year').value) || 2025;
       const { jsPDF } = window.jspdf;
       const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape' });
 
-      for (let i = 0; i < names.length; i++) {
-        const name = names[i];
-        // desenha no canvas
-        drawCertificateToCanvas(name, year);
-        // converte em dataURL (JPEG para tamanho menor)
+      names.forEach((name, i) => {
+        drawCertificate(name, year);
         const dataURL = canvas.toDataURL('image/jpeg', 0.95);
-        // calcula dimensões em mm para A4 landscape
-        const a4w = 297; const a4h = 210;
-        // adiciona a imagem ocupando a página inteira
         if (i > 0) pdf.addPage();
-        pdf.addImage(dataURL, 'JPEG', 0, 0, a4w, a4h);
-      }
+        pdf.addImage(dataURL, 'JPEG', 0, 0, 297, 210);
+      });
 
-      pdf.save('certificados.pdf');
+      pdf.save('certificados_ballet_2025.pdf');
     });
 
-    // gerar PDFs individuais e iniciar download separados
+    // Gerar PDFs individuais
     document.getElementById('genSeparate').addEventListener('click', async () => {
-      const year = parseInt(document.getElementById('year').value||'2024');
+      const year = parseInt(document.getElementById('year').value) || 2025;
       const { jsPDF } = window.jspdf;
 
-      for (let i = 0; i < names.length; i++) {
-        const name = names[i];
-        drawCertificateToCanvas(name, year);
+      for (const name of names) {
+        drawCertificate(name, year);
         const dataURL = canvas.toDataURL('image/jpeg', 0.95);
-        const pdf = new jsPDF({ unit:'mm', format:'a4', orientation:'landscape' });
+        const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape' });
         pdf.addImage(dataURL, 'JPEG', 0, 0, 297, 210);
-        // nome do arquivo seguro (subst espaços e caractere)
-        const safeName = name.replace(/[^a-z0-9_\-]/gi, '_');
+        const safeName = name.replace(/[^a-z0-9]/gi, '_');
         pdf.save(`certificado_${safeName}.pdf`);
-        // pequeno delay para evitar travar navegadores antigos (opcional)
-        await new Promise(r => setTimeout(r, 120));
+        await new Promise(r => setTimeout(r, 100));
       }
     });
 
-    // atualiza preview ao mudar o ano
     document.getElementById('year').addEventListener('change', renderSample);
 
-    // render inicial
+    // Preview inicial
     renderSample();
-
   </script>
 </body>
 </html>
